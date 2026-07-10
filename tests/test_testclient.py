@@ -358,6 +358,29 @@ def test_domain_restricted_cookies(test_client_factory: TestClientFactory, domai
     assert cookie_set == ok
 
 
+@pytest.mark.parametrize(
+    "domain",
+    [
+        (""),
+        ("testserver"),
+        ("testserver.local"),
+    ],
+)
+def test_delete_cookie(test_client_factory: TestClientFactory, domain: str) -> None:
+    async def app(scope: Scope, receive: Receive, send: Send) -> None:
+        response = Response("Hello, world!", media_type="text/plain")
+        response.delete_cookie("mycookie")
+        await response(scope, receive, send)
+
+    client = test_client_factory(app)
+
+    client.cookies.set("mycookie", "myvalue", domain=domain)
+
+    client.get("/")
+    cookie_set = len(client.cookies) == 1
+    assert not cookie_set
+
+
 def test_forward_follow_redirects(test_client_factory: TestClientFactory) -> None:
     async def app(scope: Scope, receive: Receive, send: Send) -> None:
         if "/ok" in scope["path"]:
